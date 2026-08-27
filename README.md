@@ -45,3 +45,148 @@ HOP RTT       ADDRESS
 OS and Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
 Nmap done: 1 IP address (1 host up) scanned in 33.61 seconds
 ````
+
+Since FTP is open let's scan it. Just login with anonymous:anonymous as credentials: 
+
+<img width="1917" height="245" alt="image" src="https://github.com/user-attachments/assets/e783e6ad-abef-4041-a9e5-9af29dac638f" />
+
+There are two folders being shared here, let's download them with wget:
+````
+wget -m --no-passive ftp://anonymous:anonymous@<machine-ip>
+````
+
+````
+└─$ wget -m --no-passive ftp://anonymous:anonymous@access.htb 
+--2026-08-27 14:50:04--  ftp://anonymous:*password*@access.htb/
+           => ‘access.htb/.listing’
+Resolving access.htb (access.htb)... 10.129.60.222
+Connecting to access.htb (access.htb)|10.129.60.222|:21... connected.
+Logging in as anonymous ... Logged in!
+==> SYST ... done.    ==> PWD ... done.
+==> TYPE I ... done.  ==> CWD not needed.
+==> PORT ... done.    ==> LIST ... done.
+
+access.htb/.listing                                            [ <=>                                                                                                                                     ]      97  --.-KB/s    in 0s      
+
+==> PORT ... done.    ==> LIST ... done.
+
+access.htb/.listing                                            [ <=>                                                                                                                                     ]      97  --.-KB/s    in 0s      
+
+2026-08-27 14:50:07 (17.8 MB/s) - ‘access.htb/.listing’ saved [194]
+
+--2026-08-27 14:50:07--  ftp://anonymous:*password*@access.htb/Backups/
+           => ‘access.htb/Backups/.listing’
+==> CWD (1) /Backups ... done.
+==> PORT ... done.    ==> LIST ... done.
+
+access.htb/Backups/.listing                                    [ <=>                                                                                                                                     ]      51  --.-KB/s    in 0s      
+
+2026-08-27 14:50:08 (7.03 MB/s) - ‘access.htb/Backups/.listing’ saved [51]
+
+--2026-08-27 14:50:08--  ftp://anonymous:*password*@access.htb/Backups/backup.mdb
+           => ‘access.htb/Backups/backup.mdb’
+==> CWD not required.
+==> PORT ... done.    ==> RETR backup.mdb ... done.
+Length: 5652480 (5.4M)
+
+access.htb/Backups/backup.mdb                              100%[========================================================================================================================================>]   5.39M   392KB/s    in 32s     
+
+2026-08-27 14:50:42 (172 KB/s) - ‘access.htb/Backups/backup.mdb’ saved [5652480]
+
+--2026-08-27 14:50:42--  ftp://anonymous:*password*@access.htb/Engineer/
+           => ‘access.htb/Engineer/.listing’
+==> CWD (1) /Engineer ... done.
+==> PORT ... done.    ==> LIST ... done.
+
+access.htb/Engineer/.listing                                   [ <=>                                                                                                                                     ]      59  --.-KB/s    in 0s      
+
+2026-08-27 14:50:43 (7.66 MB/s) - ‘access.htb/Engineer/.listing’ saved [59]
+
+--2026-08-27 14:50:43--  ftp://anonymous:*password*@access.htb/Engineer/Access%20Control.zip
+           => ‘access.htb/Engineer/Access Control.zip’
+==> CWD not required.
+==> PORT ... done.    ==> RETR Access Control.zip ... done.
+Length: 10870 (11K)
+
+access.htb/Engineer/Access Control.zip                     100%[========================================================================================================================================>]  10.62K  13.3KB/s    in 0.8s    
+
+2026-08-27 14:50:45 (13.3 KB/s) - ‘access.htb/Engineer/Access Control.zip’ saved [10870]
+
+FINISHED --2026-08-27 14:50:45--
+Total wall clock time: 41s
+Downloaded: 5 files, 5.4M in 33s (168 KB/s)
+````
+We'll go back to files we downloaded in a minute. First let's check out the supposed telnet that is open at port 23:
+````
+└─$ telnet access.htb   
+Trying 10.129.60.222...
+Connected to access.htb.
+Escape character is '^]'.
+Welcome to Microsoft Telnet Service 
+
+login: anonymous
+password: 
+The handle is invalid.
+````
+
+We'll need credentials to access telnet here. Next, let's look at the website at port 80:
+
+<img width="1478" height="797" alt="image" src="https://github.com/user-attachments/assets/6f1d6dd3-c1b1-4c62-b1af-343cff29df74" />
+
+Robots and index.html show nothing new. Download the image and inspect it with exiftool:
+````
+wget http://access.htb/out.jpeg
+$ exiftool out.jpg                               
+ExifTool Version Number         : 13.55
+File Name                       : out.jpg
+Directory                       : .
+File Size                       : 89 kB
+File Modification Date/Time     : 2018:08:24 16:39:30-03:00
+File Access Date/Time           : 2026:08:27 15:15:26-03:00
+File Inode Change Date/Time     : 2026:08:27 15:15:35-03:00
+File Permissions                : -rw-rw-r--
+File Type                       : JPEG
+File Type Extension             : jpg
+MIME Type                       : image/jpeg
+JFIF Version                    : 1.01
+Resolution Unit                 : inches
+X Resolution                    : 96
+Y Resolution                    : 96
+Image Width                     : 640
+Image Height                    : 480
+Encoding Process                : Baseline DCT, Huffman coding
+Bits Per Sample                 : 8
+Color Components                : 3
+Y Cb Cr Sub Sampling            : YCbCr4:2:0 (2 2)
+Image Size                      : 640x480
+Megapixels                      : 0.307
+````
+Nothing seems out of order. Let's check for steganography:
+````
+strings 10.129.60.222
+````
+
+<img width="1060" height="502" alt="image" src="https://github.com/user-attachments/assets/98189572-f9c8-494b-91d8-6e5b50cd5c79" />
+
+Nothning usefull here. Check vhost with ffuf:
+````
+ffuf -w ~/Documents/seclists/Discovery/DNS/combined_subdomains.txt -u http://access.htb -H "Host: FUZZ.access.htb" -fs 391
+````
+Leave this executing while we investigate the files we downloaded via ftp. Firts let's try to unzip 'Access Control.zip':
+````
+└─$ unzip 'Acess Control.zip'
+unzip:  cannot find or open Acess Control.zip, Acess Control.zip.zip or Acess Control.zip.ZIP.
+````
+
+No luck. Let's try and find out what type o f cryptography is being used here:
+````
+7z l -slt Acess\ Control.zip
+````
+
+
+
+
+
+
+
+
