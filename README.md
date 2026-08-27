@@ -177,13 +177,78 @@ Leave this executing while we investigate the files we downloaded via ftp. Firts
 └─$ unzip 'Acess Control.zip'
 unzip:  cannot find or open Acess Control.zip, Acess Control.zip.zip or Acess Control.zip.ZIP.
 ````
+No luck. if we try it with 7zip, we are prompted for a password, that we don't have:
 
-No luck. Let's try and find out what type o f cryptography is being used here:
+<img width="1917" height="380" alt="image" src="https://github.com/user-attachments/assets/9d2a24be-bbf3-485c-a95e-21b03c72d221" />
+
+
+Let's try and find out what type o f cryptography is being used here:
 ````
 7z l -slt Acess\ Control.zip
 ````
 
+<img width="1917" height="536" alt="image" src="https://github.com/user-attachments/assets/546596c0-a25a-4849-9389-8c49c2dff77c" />
 
+AES-256. We can pass this file as a hash to john so we can try to manually decrypt it:
+````
+zip2john Access\ Control.zip
+````
+This returns a hash that we can write to a file, so we can pass it on to john:
+````
+zip2john Access\ Control.zip > access.txt
+````
+Let's go back and have a look at the .mdb file. Mdb files are microsoft access database files. Let's see if there are any compreesible strings over here:
+<img width="862" height="558" alt="image" src="https://github.com/user-attachments/assets/01a98db5-5722-45ab-ad4e-4d8024e097c7" />
+
+Seems to be a database. Let's clean it up a bit. String -n 8 is going to get rid of anything that is not a character:
+````
+strings -n 8 backup.mdb
+````
+
+We seem to have a password here access4u@security
+
+<img width="1018" height="407" alt="image" src="https://github.com/user-attachments/assets/62c8d48e-57d9-4f33-ace8-0bad3eb5f3ac" />
+
+Let's try it at the .zip file:
+````
+└─$ 7z x Access\ Control.zip
+
+7-Zip 26.02 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-06-25
+ 64-bit locale=en_US.UTF-8 Threads:128 OPEN_MAX:4096, ASM
+
+Scanning the drive for archives:
+1 file, 10870 bytes (11 KiB)
+
+Extracting archive: Access Control.zip
+--
+Path = Access Control.zip
+Type = zip
+Physical Size = 10870
+
+    
+Would you like to replace the existing file:
+  Path:     ./Access Control.pst
+  Size:     0 bytes
+  Modified: 2018-08-23 21:13:52
+with the file from archive:
+  Path:     Access Control.pst
+  Size:     271360 bytes (265 KiB)
+  Modified: 2018-08-23 21:13:52
+? (Y)es / (N)o / (A)lways / (S)kip all / A(u)to rename all / (Q)uit? Y
+
+                         
+Enter password (will not be echoed):
+Everything is Ok
+
+Size:       271360
+Compressed: 10870
+````
+
+And it works:
+
+<img width="1912" height="147" alt="image" src="https://github.com/user-attachments/assets/7bd95285-ec0d-4527-9ebd-c6f910b5b27b" />
+
+The .pst file that was giving us trouble has been fully decompressed. Now, let's try to 
 
 
 
