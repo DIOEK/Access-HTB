@@ -547,7 +547,7 @@ Decrypting Credential:
 ````
 Now you can access telnet with administrator:55Acc3ssS3cur1ty@megacorp
 
-
+The process we used (codyinf de codind and decoding and decoding) could be done to taht .lnk file, then a tool called https://github.com/HarmJ0y/pylnker can be used to really open it up.
 
 
 
